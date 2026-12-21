@@ -352,3 +352,67 @@ header h1 {
   margin: 6px 0;
 }
 
+
+/* 地震エネルギー分析 */
+
+.energy-row {
+  padding: 15px 0;
+  border-bottom: 1px solid #233548;
+}
+
+.energy-row-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.energy-row-header a {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.energy-row-header a:hover {
+  color: #67e8f9;
+  text-decoration: underline;
+}
+
+.energy-row-header strong {
+  color: #fbbf24;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-track {
+  height: 10px;
+  background: #25354b;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.energy-track .progress-bar {
+  border-radius: 6px;
+  transition: width 0.4s ease;
+}
+
+.energy-note {
+  padding: 20px;
+  border: 1px solid #28445a;
+  border-left: 3px solid #38bdf8;
+  border-radius: 8px;
+  background: #101d2b;
+}
+
+#energy-summary strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 576px) {
+  .energy-row-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+

@@ -268,6 +268,7 @@ async function init() {
 
   earthquakes = getEarthquakes(data);
   renderDepthProfile();
+  renderEnergyAnalysis();
 
   updateSummary(data, source);
   drawMap();
@@ -478,4 +479,191 @@ function renderDepthProfile() {
     stats.appendChild(col);
   }
 }
+
+
+
+// 地震エネルギー分析
+let energyScale = "linear";
+
+function relativeEnergy(mag) {
+  return 10 ** (1.5 * mag) / 10 ** (1.5 * 4.5);
+}
+
+function renderEnergyAnalysis() {
+  const summary = document.getElementById("energy-summary");
+  const ranking = document.getElementById("energy-ranking");
+  const comparison = document.getElementById("energy-comparison");
+
+  if (!summary || !ranking || !comparison) return;
+
+  summary.replaceChildren();
+  ranking.replaceChildren();
+  comparison.replaceChildren();
+
+  const records = earthquakes
+    .filter(q => Number.isFinite(q.properties.mag))
+    .map(q => ({
+      quake: q,
+      mag: q.properties.mag,
+      energy: relativeEnergy(q.properties.mag)
+    }))
+    .sort((a, b) => b.energy - a.energy);
+
+  if (!records.length) {
+    summary.textContent = "観測データがありません";
+    return;
+  }
+
+  const total = records.reduce(
+    (sum, item) => sum + item.energy, 0
+  );
+
+  const largest = records[0];
+
+  const format = value => value.toLocaleString("ja-JP", {
+    maximumFractionDigits: 1
+  });
+
+  const items = [
+    {
+      label: "総相対エネルギー",
+      value: format(total),
+      note: "M4.5換算",
+      color: "#67e8f9"
+    },
+    {
+      label: "最大エネルギー地震",
+      value: "M" + largest.mag.toFixed(1),
+      note: format(largest.energy) + "倍",
+      color: "#fbbf24"
+    },
+    {
+      label: "最大地震のエネルギー占有率",
+      value: (largest.energy / total * 100).toFixed(1) + "%",
+      note: "全観測地震に対する割合",
+      color: "#a78bfa"
+    }
+  ];
+
+  for (const item of items) {
+    const col = document.createElement("div");
+    col.className = "col-12 col-md-4";
+
+    const card = document.createElement("div");
+    card.className = "profile-stat";
+
+    const label = document.createElement("div");
+    label.textContent = item.label;
+
+    const value = document.createElement("strong");
+    value.style.color = item.color;
+    value.textContent = item.value;
+
+    const note = document.createElement("div");
+    note.className = "text-secondary small";
+    note.textContent = item.note;
+
+    card.append(label, value, note);
+    col.appendChild(card);
+    summary.appendChild(col);
+  }
+
+  function createBar(parent, label, detail, ratio, color, url) {
+    const row = document.createElement("div");
+    row.className = "energy-row";
+
+    const header = document.createElement("div");
+    header.className = "energy-row-header";
+
+    const name = document.createElement(url ? "a" : "span");
+    name.textContent = label;
+
+    if (url) {
+      name.href = url;
+      name.target = "_blank";
+      name.rel = "noopener noreferrer";
+    }
+
+    const amount = document.createElement("strong");
+    amount.textContent = detail;
+
+    header.append(name, amount);
+
+    const track = document.createElement("div");
+    track.className = "progress energy-track";
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-label", label);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", ratio.toFixed(2));
+
+    const fill = document.createElement("div");
+    fill.className = "progress-bar";
+    fill.style.width = ratio + "%";
+    fill.style.background = color;
+
+    track.appendChild(fill);
+    row.append(header, track);
+    parent.appendChild(row);
+  }
+
+  // マグニチュード別の理論上の比較
+  const magnitudes = [...new Set([
+    4.5, 5, 6, 7, largest.mag
+  ])].sort((a, b) => a - b);
+
+  const comparisonMax = relativeEnergy(
+    Math.max(...magnitudes)
+  );
+
+  for (const mag of magnitudes) {
+    const energy = relativeEnergy(mag);
+
+    createBar(
+      comparison,
+      "M" + mag.toFixed(1),
+      format(energy) + "倍",
+      energy / comparisonMax * 100,
+      "#38bdf8"
+    );
+  }
+
+  // 実際の観測データのランキング
+  records.slice(0, 10).forEach((item, index) => {
+    const q = item.quake;
+
+    const ratio = energyScale === "log"
+      ? Math.log10(1 + item.energy) /
+        Math.log10(1 + largest.energy) * 100
+      : item.energy / largest.energy * 100;
+
+    createBar(
+      ranking,
+      `${index + 1}. M${item.mag.toFixed(1)} — ${q.properties.place}`,
+      format(item.energy) + "倍",
+      ratio,
+      index === 0 ? "#fbbf24" : "#38bdf8",
+      "https://earthquake.usgs.gov/earthquakes/eventpage/" +
+        encodeURIComponent(q.id)
+    );
+  });
+}
+
+function setEnergyScale(scale) {
+  energyScale = scale;
+
+  document.getElementById("energy-linear")
+    .classList.toggle("active", scale === "linear");
+
+  document.getElementById("energy-log")
+    .classList.toggle("active", scale === "log");
+
+  renderEnergyAnalysis();
+}
+
+document.getElementById("energy-linear")
+  ?.addEventListener("click", () => setEnergyScale("linear"));
+
+document.getElementById("energy-log")
+  ?.addEventListener("click", () => setEnergyScale("log"));
 
