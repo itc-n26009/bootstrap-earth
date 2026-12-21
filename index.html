@@ -94,6 +94,14 @@
         独自調査
       </button>
     </li>
+    
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="tab"
+        data-bs-target="#depth-profile-panel" type="button">
+        深度断面図
+      </button>
+    </li>
+
     <li class="nav-item">
       <button class="nav-link" data-bs-toggle="tab"
         data-bs-target="#globe-panel" type="button">
@@ -220,6 +228,38 @@
           </div>
         </div>
 
+      </div>
+    </section>
+
+    
+    <section class="tab-pane fade" id="depth-profile-panel">
+      <div class="card observation-profile p-3 p-md-4">
+        <h2 class="h4">震源深度断面図</h2>
+        <p class="profile-caption">SEISMIC DEPTH PROFILE</p>
+
+        <p class="text-secondary">
+          経度と震源深度から地震の地下分布を観測します。
+          点の大きさはマグニチュードを表します。
+        </p>
+
+        <div class="profile-legend">
+          <span style="color:#ffb74d">● 浅発地震</span>
+          <span style="color:#38bdf8">● 中深発地震</span>
+          <span style="color:#a78bfa">● 深発地震</span>
+        </div>
+
+        <svg id="depth-profile"
+          viewBox="0 0 1000 460"
+          role="img"
+          aria-label="経度と震源深度の散布図">
+        </svg>
+
+        <div id="profile-stats"
+          class="row g-3 mt-2"></div>
+
+        <p class="text-secondary small mt-3 mb-0">
+          SOURCE: U.S. Geological Survey (USGS)
+        </p>
       </div>
     </section>
 

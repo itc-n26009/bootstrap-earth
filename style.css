@@ -296,3 +296,59 @@ header h1 {
   color: #e2e8f0;
 }
 
+
+/* 震源深度断面図 */
+
+.observation-profile {
+  background: linear-gradient(145deg, #142538, #0b1422);
+  border: 1px solid #28445a;
+}
+
+.profile-caption {
+  color: #67e8f9;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.profile-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 12px 0 18px;
+  font-size: 13px;
+}
+
+#depth-profile {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #28445a;
+  border-radius: 12px;
+}
+
+.profile-point {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.profile-point:hover,
+.profile-point:focus {
+  opacity: 1;
+  stroke: white;
+  stroke-width: 2;
+  outline: none;
+}
+
+.profile-stat {
+  padding: 18px;
+  background: #101d2b;
+  border: 1px solid #28445a;
+  border-radius: 10px;
+}
+
+.profile-stat strong {
+  display: block;
+  font-size: 30px;
+  margin: 6px 0;
+}
+

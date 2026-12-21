@@ -267,6 +267,7 @@ async function init() {
   }
 
   earthquakes = getEarthquakes(data);
+  renderDepthProfile();
 
   updateSummary(data, source);
   drawMap();
@@ -285,3 +286,196 @@ async function init() {
 $("depth-range").addEventListener("input", updateDepth);
 
 init();
+
+
+// 震源深度断面図
+function renderDepthProfile() {
+  const svg = document.getElementById("depth-profile");
+  const stats = document.getElementById("profile-stats");
+
+  if (!svg || !stats) return;
+
+  svg.replaceChildren();
+  stats.replaceChildren();
+
+  const NS = "http://www.w3.org/2000/svg";
+
+  const left = 75;
+  const right = 970;
+  const top = 30;
+  const bottom = 405;
+
+  const width = right - left;
+  const height = bottom - top;
+
+  const minDepth = Math.min(
+    0, ...earthquakes.map(q => q.geometry.coordinates[2])
+  );
+
+  const maxDepth = Math.max(
+    700, ...earthquakes.map(q => q.geometry.coordinates[2])
+  );
+
+  const x = lon => left + (lon + 180) / 360 * width;
+
+  const y = depth => top +
+    (depth - minDepth) / (maxDepth - minDepth) * height;
+
+  function add(tag, attrs, content) {
+    const el = document.createElementNS(NS, tag);
+
+    for (const [key, value] of Object.entries(attrs)) {
+      el.setAttribute(key, value);
+    }
+
+    if (content !== undefined) el.textContent = content;
+
+    svg.appendChild(el);
+    return el;
+  }
+
+  const groups = [
+    { name: "浅発地震", min: minDepth, max: 70, color: "#ffb74d", count: 0 },
+    { name: "中深発地震", min: 70, max: 300, color: "#38bdf8", count: 0 },
+    { name: "深発地震", min: 300, max: maxDepth, color: "#a78bfa", count: 0 }
+  ];
+
+  add("rect", {
+    x: 0, y: 0, width: 1000, height: 460,
+    rx: 12, fill: "#0b1523"
+  });
+
+  for (const group of groups) {
+    add("rect", {
+      x: left,
+      y: y(group.min),
+      width,
+      height: y(group.max) - y(group.min),
+      fill: group.color,
+      opacity: 0.055
+    });
+  }
+
+  for (let depth = 0; depth <= maxDepth; depth += 100) {
+    add("line", {
+      x1: left, x2: right,
+      y1: y(depth), y2: y(depth),
+      stroke: "#334155",
+      "stroke-dasharray": "4 5"
+    });
+
+    add("text", {
+      x: left - 12,
+      y: y(depth) + 5,
+      fill: "#94a3b8",
+      "font-size": 13,
+      "text-anchor": "end"
+    }, depth);
+  }
+
+  for (let lon = -180; lon <= 180; lon += 45) {
+    add("line", {
+      x1: x(lon), x2: x(lon),
+      y1: top, y2: bottom,
+      stroke: "#334155",
+      "stroke-dasharray": "4 5"
+    });
+
+    add("text", {
+      x: x(lon), y: bottom + 22,
+      fill: "#94a3b8",
+      "font-size": 13,
+      "text-anchor": "middle"
+    }, lon + "°");
+  }
+
+  add("text", {
+    x: 520, y: 450,
+    fill: "#94a3b8",
+    "font-size": 14,
+    "text-anchor": "middle"
+  }, "経度");
+
+  add("text", {
+    x: 18, y: 220,
+    transform: "rotate(-90 18 220)",
+    fill: "#94a3b8",
+    "font-size": 14,
+    "text-anchor": "middle"
+  }, "震源深度 (km)");
+
+  for (const q of earthquakes) {
+    const [lon, lat, depth] = q.geometry.coordinates;
+    const mag = q.properties.mag;
+
+    const group = depth < 70 ? groups[0] :
+                  depth < 300 ? groups[1] : groups[2];
+
+    group.count++;
+
+    const point = add("circle", {
+      cx: x(lon),
+      cy: y(depth),
+      r: 2.5 + Math.max(0, mag - 4.5) * 1.7,
+      fill: group.color,
+      opacity: 0.85,
+      class: "profile-point",
+      tabindex: 0,
+      role: "button",
+      "aria-label": `M${mag} ${q.properties.place}`
+    });
+
+    const tip = document.createElementNS(NS, "title");
+
+    tip.textContent =
+      `M${mag} | 深さ ${depth.toFixed(1)}km | ${q.properties.place}`;
+
+    point.appendChild(tip);
+
+    function openDetail() {
+      const id = encodeURIComponent(q.id);
+
+      window.open(
+        "https://earthquake.usgs.gov/earthquakes/eventpage/" + id,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    }
+
+    point.addEventListener("click", openDetail);
+
+    point.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openDetail();
+      }
+    });
+  }
+
+  for (const group of groups) {
+    const percent = earthquakes.length
+      ? group.count / earthquakes.length * 100 : 0;
+
+    const col = document.createElement("div");
+    col.className = "col-12 col-md-4";
+
+    const card = document.createElement("div");
+    card.className = "profile-stat";
+
+    const label = document.createElement("div");
+    label.textContent = group.name;
+
+    const count = document.createElement("strong");
+    count.style.color = group.color;
+    count.textContent = group.count + " 件";
+
+    const ratio = document.createElement("div");
+    ratio.className = "text-secondary small";
+    ratio.textContent = percent.toFixed(1) + "%";
+
+    card.append(label, count, ratio);
+    col.appendChild(card);
+    stats.appendChild(col);
+  }
+}
+
