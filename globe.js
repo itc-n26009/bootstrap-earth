@@ -323,6 +323,132 @@ earth.add(atmosphere);
 
   const glowTexture = new THREE.CanvasTexture(glowCanvas);
 
+  
+  // 観測ダッシュボード
+  const dashboard = document.createElement("div");
+  dashboard.className = "globe-dashboard";
+
+  const leftPanel = document.createElement("aside");
+  leftPanel.className = "globe-panel globe-panel-left";
+
+  leftPanel.innerHTML = `
+    <div class="panel-heading">OBSERVATION DATA</div>
+    <div class="panel-label">総観測件数</div>
+    <div class="panel-value" id="g-total">---</div>
+    <div class="panel-label">最大マグニチュード</div>
+    <div class="panel-value text-warning" id="g-mag">---</div>
+    <div class="panel-label">最大震源深度</div>
+    <div class="panel-value" id="g-depth">---</div>
+    <div class="panel-heading mt-4">SYSTEM STATUS</div>
+    <div class="small text-success">● 観測システム稼働中</div>
+    <div class="small text-secondary mt-2">SOURCE: USGS</div>
+  `;
+
+  const rightPanel = document.createElement("aside");
+  rightPanel.className = "globe-panel globe-panel-right";
+
+  rightPanel.innerHTML = `
+    <div class="panel-heading">DEPTH FILTER</div>
+
+    <label class="filter-item">
+      <input type="checkbox" id="g-shallow" checked>
+      <span style="color:#ffad42">浅発地震</span>
+      <strong id="g-shallow-count">0</strong>
+    </label>
+    <div class="panel-track">
+      <div id="g-shallow-bar" style="background:#ffad42"></div>
+    </div>
+
+    <label class="filter-item">
+      <input type="checkbox" id="g-middle" checked>
+      <span style="color:#38bdf8">中深発地震</span>
+      <strong id="g-middle-count">0</strong>
+    </label>
+    <div class="panel-track">
+      <div id="g-middle-bar" style="background:#38bdf8"></div>
+    </div>
+
+    <label class="filter-item">
+      <input type="checkbox" id="g-deep" checked>
+      <span style="color:#a78bfa">深発地震</span>
+      <strong id="g-deep-count">0</strong>
+    </label>
+    <div class="panel-track">
+      <div id="g-deep-bar" style="background:#a78bfa"></div>
+    </div>
+
+    <div class="panel-heading mt-4">MAGNITUDE FILTER</div>
+
+    <label for="g-mag-filter" class="small">
+      M <strong id="g-mag-value">4.5</strong> 以上
+    </label>
+
+    <input type="range" class="form-range"
+      id="g-mag-filter" min="4.5" max="9"
+      step="0.1" value="4.5">
+
+    <div class="panel-label">表示中の震源</div>
+    <div class="panel-value" id="g-visible">---</div>
+  `;
+
+  dashboard.append(leftPanel, rightPanel);
+  container.appendChild(dashboard);
+
+  const g = id => document.getElementById(id);
+
+  function updateDashboard() {
+    const depths = earthquakes.map(
+      q => q.geometry.coordinates[2]
+    );
+
+    const mags = earthquakes.map(
+      q => q.properties.mag
+    );
+
+    g("g-total").textContent = earthquakes.length;
+
+    g("g-mag").textContent = mags.length
+      ? "M" + Math.max(...mags).toFixed(1)
+      : "---";
+
+    g("g-depth").textContent = depths.length
+      ? Math.max(...depths).toFixed(1) + " km"
+      : "---";
+
+    const groups = {
+      shallow: depths.filter(d => d < 70).length,
+      middle: depths.filter(d => d >= 70 && d < 300).length,
+      deep: depths.filter(d => d >= 300).length
+    };
+
+    for (const [key, count] of Object.entries(groups)) {
+      g("g-" + key + "-count").textContent = count;
+
+      g("g-" + key + "-bar").style.width =
+        (depths.length ? count / depths.length * 100 : 0) + "%";
+    }
+
+    g("g-visible").textContent = quakeGroup.children.length;
+  }
+
+  function matchesFilter(q) {
+    const depth = q.geometry.coordinates[2];
+
+    const category =
+      depth < 70 ? "shallow" :
+      depth < 300 ? "middle" : "deep";
+
+    return g("g-" + category).checked &&
+      q.properties.mag >= Number(g("g-mag-filter").value);
+  }
+
+  rightPanel.addEventListener("input", () => {
+    g("g-mag-value").textContent =
+      Number(g("g-mag-filter").value).toFixed(1);
+
+    renderQuakes();
+  });
+
   function renderQuakes() {
     while (quakeGroup.children.length) {
       const mesh = quakeGroup.children[0];
@@ -339,6 +465,8 @@ earth.add(atmosphere);
     }
 
     for (const q of earthquakes) {
+      if (!matchesFilter(q)) continue;
+
       const [lon, lat, depth] = q.geometry.coordinates;
       const mag = q.properties.mag;
 
@@ -387,8 +515,12 @@ earth.add(atmosphere);
 
       point.add(glow);
       quakeGroup.add(point);
+      point.userData.quake = q;
+
 
     }
+  
+    updateDashboard();
   }
 
   depthButton.addEventListener("click", () => {
