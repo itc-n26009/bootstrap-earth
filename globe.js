@@ -44,6 +44,45 @@ function initializeGlobe() {
   controls.minDistance = 7;
   controls.maxDistance = 30;
 
+  
+  const starPositions = [];
+
+  for (let i = 0; i < 1200; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const z = Math.random() * 2 - 1;
+    const r = Math.sqrt(1 - z * z);
+    const distance = 40;
+
+    starPositions.push(
+      distance * r * Math.cos(theta),
+      distance * z,
+      distance * r * Math.sin(theta)
+    );
+  }
+
+  const starGeometry = new THREE.BufferGeometry();
+
+  starGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(starPositions, 3)
+  );
+
+  const stars = new THREE.Points(
+    starGeometry,
+    new THREE.PointsMaterial({
+      color: 0x91b9d8,
+      size: 1.5,
+      sizeAttenuation: false,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false
+    })
+  );
+
+  scene.add(stars);
+  camera.far = Math.max(camera.far, 100);
+  camera.updateProjectionMatrix();
+
   const earth = new THREE.Group();
   scene.add(earth);
 
@@ -168,6 +207,52 @@ earth.add(atmosphere);
   const landGroup = new THREE.Group();
   earth.add(landGroup);
 
+  
+  const landCanvas = document.createElement("canvas");
+  landCanvas.width = 2048;
+  landCanvas.height = 1024;
+
+  const landCtx = landCanvas.getContext("2d");
+
+  const landTexture = new THREE.CanvasTexture(landCanvas);
+  landTexture.colorSpace = THREE.SRGBColorSpace;
+
+  const landFill = new THREE.Mesh(
+    new THREE.SphereGeometry(RADIUS * 1.001, 96, 64),
+    new THREE.MeshBasicMaterial({
+      map: landTexture,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      side: THREE.FrontSide
+    })
+  );
+
+  landFill.rotation.y = 0;
+  landGroup.add(landFill);
+
+  function paintPolygon(polygon) {
+    landCtx.beginPath();
+
+    for (const ring of polygon) {
+      ring.forEach(([lon, lat], i) => {
+        const x = (lon + 180) / 360 * landCanvas.width;
+        const y = (90 - lat) / 180 * landCanvas.height;
+
+        if (i === 0) {
+          landCtx.moveTo(x, y);
+        } else {
+          landCtx.lineTo(x, y);
+        }
+      });
+
+      landCtx.closePath();
+    }
+
+    landCtx.fillStyle = "#176080";
+    landCtx.fill("evenodd");
+  }
+
   const landMaterial = new THREE.LineBasicMaterial({
     color: 0x67e8f9,
     transparent: true,
@@ -211,15 +296,21 @@ earth.add(atmosphere);
         const geometry = feature.geometry;
 
         if (geometry.type === "Polygon") {
+          paintPolygon(geometry.coordinates);
           geometry.coordinates.forEach(drawCoastline);
         }
 
         if (geometry.type === "MultiPolygon") {
           geometry.coordinates.forEach(polygon => {
+            paintPolygon(polygon);
             polygon.forEach(drawCoastline);
           });
         }
       }
+    })
+
+    .then(() => {
+      landTexture.needsUpdate = true;
     })
     .catch(error => {
       console.error(error);
@@ -284,6 +375,9 @@ earth.add(atmosphere);
     );
 
     sphere.material.needsUpdate = true;
+
+    landFill.material.opacity = surfaceMode ? 0.85 : 0.12;
+
 
     modeButton.textContent = surfaceMode
       ? "地表観測モード"
@@ -514,6 +608,10 @@ earth.add(atmosphere);
       glow.scale.set(glowSize, glowSize, 1);
 
       point.add(glow);
+
+      glow.userData.baseSize = glowSize;
+      glow.userData.pulse = mag >= 6;
+
       quakeGroup.add(point);
       point.userData.quake = q;
 
@@ -585,6 +683,22 @@ earth.add(atmosphere);
     }
 
     if (!container.clientWidth) return;
+
+    
+    const time = performance.now() * 0.001;
+
+    for (const point of quakeGroup.children) {
+      const glow = point.children[0];
+
+      if (!glow || !glow.userData.pulse) continue;
+
+      const pulse = 1 + 0.25 * Math.sin(time * 2.5);
+      const size = glow.userData.baseSize * pulse;
+
+      glow.scale.set(size, size, 1);
+      glow.material.opacity =
+        0.65 + 0.2 * Math.sin(time * 2.5);
+    }
 
     controls.update();
     renderer.render(scene, camera);
