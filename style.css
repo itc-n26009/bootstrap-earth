@@ -1,0 +1,55 @@
+:root {
+  --bs-body-bg: #080f1c;
+  --bs-body-color: #e2e8f0;
+  --bs-border-color: #25354b;
+}
+
+.navbar {
+  background: #0c1728;
+}
+
+.navbar-brand {
+  color: #67e8f9;
+  letter-spacing: 0.08em;
+}
+
+.card {
+  background: #101c2e;
+}
+
+.board {
+  display: block;
+  width: 100%;
+  background: #050c16;
+  border-radius: 8px;
+}
+
+.board circle {
+  fill: #ffb84d;
+  fill-opacity: 0.75;
+  cursor: pointer;
+}
+
+.board circle:hover {
+  fill: white;
+}
+
+.nav-link {
+  color: #94a3b8;
+}
+
+.nav-tabs .nav-link.active {
+  color: #67e8f9;
+  background: #101c2e;
+}
+
+.progress {
+  height: 24px;
+}
+
+#globe {
+  min-height: 420px;
+  background: #050c16;
+  border-radius: 8px;
+  overflow: hidden;
+}

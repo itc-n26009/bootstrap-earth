@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EARTH OBSERVATORY | 地球観測室</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar border-bottom">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#">
+      EARTH OBSERVATORY
+    </a>
+    <span id="status" class="badge text-bg-secondary">
+      準備中
+    </span>
+  </div>
+</nav>
+
+<main class="container py-4">
+
+  <header class="py-4">
+    <p class="text-info small">GLOBAL SEISMIC MONITORING</p>
+    <h1 class="display-5 fw-bold">地球観測室</h1>
+    <p class="text-secondary">
+      世界で発生した地震を観測する。
+    </p>
+    <p class="small">
+      データ更新日時：<span id="generated">---</span>
+    </p>
+  </header>
+
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <p class="text-secondary">地震発生件数</p>
+          <h2 id="count" class="display-5 text-info">---</h2>
+          <small>過去30日間・M4.5以上</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <p class="text-secondary">最大マグニチュード</p>
+          <h2 id="max-mag" class="display-5 text-warning">---</h2>
+          <small id="max-place">---</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <p class="text-secondary">最大震源深度</p>
+          <h2 id="max-depth" class="display-5 text-info">---</h2>
+          <small id="deep-place">---</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs flex-wrap mb-4" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active" data-bs-toggle="tab"
+        data-bs-target="#map-panel" type="button">
+        地震分布
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab"
+        data-bs-target="#border-panel" type="button">
+        1文字の謎
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab"
+        data-bs-target="#research-panel" type="button">
+        独自調査
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" data-bs-toggle="tab"
+        data-bs-target="#globe-panel" type="button">
+        3D地球
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+
+    <section class="tab-pane fade show active" id="map-panel">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h4">世界の地震分布</h2>
+          <p class="text-secondary">
+            地図を使わず、震源の経度と緯度だけで描画。
+          </p>
+          <svg id="map" class="board"
+            viewBox="0 0 360 180"
+            role="img" aria-label="世界の地震分布">
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-pane fade" id="border-panel">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h4">1文字で変わる観測結果</h2>
+
+          <label for="depth-range" class="form-label">
+            深さの境界：
+            <strong id="depth-value">10</strong> km
+          </label>
+
+          <input type="range" class="form-range"
+            id="depth-range" min="0" max="700"
+            step="1" value="10">
+
+          <p id="under-text" class="mb-1"></p>
+          <div class="progress mb-4" id="under-progress"
+            role="progressbar" aria-label="未満の割合"
+            aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="0">
+            <div id="under-bar"
+              class="progress-bar bg-info"
+              style="width:0%"></div>
+          </div>
+
+          <p id="upto-text" class="mb-1"></p>
+          <div class="progress mb-4" id="upto-progress"
+            role="progressbar" aria-label="以下の割合"
+            aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="0">
+            <div id="upto-bar"
+              class="progress-bar bg-warning"
+              style="width:0%"></div>
+          </div>
+
+          <div class="alert alert-info">
+            増加件数：
+            <strong id="depth-diff">---</strong> 件
+          </div>
+
+          <p id="border-total" class="small text-secondary"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-pane fade" id="research-panel">
+      <h2 class="h4 mb-3">震源の深さと地震の規模</h2>
+
+      <div class="accordion" id="research">
+
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button"
+              data-bs-toggle="collapse"
+              data-bs-target="#prediction">
+              01 — 調査前の予想
+            </button>
+          </h3>
+          <div id="prediction"
+            class="accordion-collapse collapse show">
+            <div class="accordion-body">
+              深い地震ほど規模が大きくなると思う。
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button collapsed"
+              data-bs-toggle="collapse"
+              data-bs-target="#result">
+              02 — 観測結果と証拠
+            </button>
+          </h3>
+          <div id="result" class="accordion-collapse collapse">
+            <div class="accordion-body" id="research-result">
+              読み込み中...
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button collapsed"
+              data-bs-toggle="collapse"
+              data-bs-target="#conclusion">
+              03 — 考察と次の疑問
+            </button>
+          </h3>
+          <div id="conclusion"
+            class="accordion-collapse collapse">
+            <div class="accordion-body">
+              今回の保存データでは、深い地震ほど
+              規模が大きくなる傾向は確認できなかった。
+              ただし、過去30日間のM4.5以上の地震に
+              限定された結果である。
+              観測期間を延ばし、小規模な地震も含めると
+              結果は変わるのだろうか。
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="tab-pane fade" id="globe-panel">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h4">3D地球観測</h2>
+          <div id="globe">
+            3D観測システム準備中
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="container border-top py-4 text-secondary small">
+  データ：U.S. Geological Survey（USGS）
+  <br>
+  本ページは地震予知を目的としたものではありません。
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
