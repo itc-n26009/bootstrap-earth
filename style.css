@@ -84,3 +84,73 @@
 .text-secondary {
   color: #94a3b8 !important;
 }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #142b42 0%,
+      transparent 50%
+    ),
+    #080f1c;
+}
+
+.navbar {
+  border-bottom: 1px solid #24536b !important;
+  box-shadow: 0 0 24px #38bdf810;
+}
+
+.card {
+  background: linear-gradient(
+    145deg,
+    #142337,
+    #0c1626
+  );
+  border-color: #29445b;
+  box-shadow: 0 8px 24px #00000030;
+}
+
+.card h2.text-info {
+  text-shadow: 0 0 18px #38bdf850;
+}
+
+.card h2.text-warning {
+  text-shadow: 0 0 18px #ffad4240;
+}
+
+.nav-tabs .nav-link.active {
+  border-bottom: 2px solid #38bdf8;
+}
+
+#globe {
+  box-shadow:
+    0 0 30px #38bdf815,
+    inset 0 0 30px #38bdf810;
+}
+
+#globe .btn:hover {
+  box-shadow: 0 0 14px #38bdf830;
+}
+
+.board {
+  background-color: #050c16;
+  background-image:
+    linear-gradient(#38bdf80a 1px, transparent 1px),
+    linear-gradient(90deg, #38bdf80a 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+
+.board circle {
+  filter: drop-shadow(0 0 0.6px #ffad42);
+}
+
+header h1 {
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 25px #38bdf830;
+}
+
+::selection {
+  background: #164e63;
+  color: #fff;
+}
