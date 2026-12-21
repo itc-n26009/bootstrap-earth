@@ -416,3 +416,48 @@ header h1 {
   }
 }
 
+
+/* 観測データ差分分析 */
+
+.change-section {
+  margin-bottom: 18px;
+  padding: 20px;
+  background: #101d2b;
+  border: 1px solid #28445a;
+  border-radius: 10px;
+}
+
+.change-section h3 {
+  margin-bottom: 15px;
+}
+
+.change-event {
+  padding: 12px 0;
+  border-bottom: 1px solid #233548;
+  overflow-wrap: anywhere;
+}
+
+.change-event:last-child {
+  border-bottom: none;
+}
+
+.change-event a {
+  color: #e2e8f0;
+  text-decoration: none;
+}
+
+.change-event a:hover {
+  color: #67e8f9;
+  text-decoration: underline;
+}
+
+.change-value {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #162b3d;
+  border-left: 2px solid #38bdf8;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #bae6fd;
+}
+

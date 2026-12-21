@@ -269,6 +269,7 @@ async function init() {
   earthquakes = getEarthquakes(data);
   renderDepthProfile();
   renderEnergyAnalysis();
+  renderObservationChanges(data);
 
   updateSummary(data, source);
   drawMap();
@@ -666,4 +667,215 @@ document.getElementById("energy-linear")
 
 document.getElementById("energy-log")
   ?.addEventListener("click", () => setEnergyScale("log"));
+
+
+
+// 観測データ差分分析
+async function renderObservationChanges(currentData) {
+  const status = document.getElementById("change-status");
+  const dates = document.getElementById("change-dates");
+  const summary = document.getElementById("change-summary");
+  const results = document.getElementById("change-results");
+
+  if (!status || !dates || !summary || !results) return;
+
+  dates.replaceChildren();
+  summary.replaceChildren();
+  results.replaceChildren();
+
+  try {
+    const savedData = await fetchData("data/observation.json");
+
+    const saved = getEarthquakes(savedData);
+    const current = getEarthquakes(currentData);
+
+    const savedMap = new Map(saved.map(q => [q.id, q]));
+    const currentMap = new Map(current.map(q => [q.id, q]));
+
+    const added = current.filter(q => !savedMap.has(q.id));
+    const removed = saved.filter(q => !currentMap.has(q.id));
+
+    const updated = [];
+
+    for (const q of current) {
+      const old = savedMap.get(q.id);
+
+      if (!old) continue;
+
+      const changes = [];
+
+      const fields = [
+        ["マグニチュード", old.properties.mag, q.properties.mag],
+        ["震源深度 (km)", old.geometry.coordinates[2], q.geometry.coordinates[2]],
+        ["緯度", old.geometry.coordinates[1], q.geometry.coordinates[1]],
+        ["経度", old.geometry.coordinates[0], q.geometry.coordinates[0]],
+        ["観測地点", old.properties.place, q.properties.place],
+        ["発生時刻", old.properties.time, q.properties.time]
+      ];
+
+      for (const [name, before, after] of fields) {
+        if (before !== after) {
+          changes.push({ name, before, after });
+        }
+      }
+
+      if (changes.length) {
+        updated.push({ quake: q, changes });
+      }
+    }
+
+    const savedTime = savedData.metadata.generated;
+    const currentTime = currentData.metadata.generated;
+
+    if (currentTime <= savedTime) {
+      status.className = "text-warning small mb-3";
+      status.textContent =
+        "保存時点より新しいデータではありません。最新観測との差分は未確認です。";
+    } else {
+      status.className = "text-info small mb-3";
+      status.textContent =
+        "保存時点と最新取得時点の比較が完了しました";
+    }
+
+    function stat(parent, label, value, note, color, columns) {
+      const col = document.createElement("div");
+      col.className = "col-12 col-md-" + columns;
+
+      const card = document.createElement("div");
+      card.className = "profile-stat";
+
+      const title = document.createElement("div");
+      title.textContent = label;
+
+      const amount = document.createElement("strong");
+      amount.style.color = color;
+      amount.textContent = value;
+
+      const caption = document.createElement("div");
+      caption.className = "text-secondary small";
+      caption.textContent = note;
+
+      card.append(title, amount, caption);
+      col.appendChild(card);
+      parent.appendChild(col);
+    }
+
+    stat(
+      dates,
+      "保存済み観測データ",
+      saved.length + " 件",
+      new Date(savedTime).toLocaleString("ja-JP"),
+      "#67e8f9", 6
+    );
+
+    stat(
+      dates,
+      "今回取得した観測データ",
+      current.length + " 件",
+      new Date(currentTime).toLocaleString("ja-JP"),
+      "#67e8f9", 6
+    );
+
+    stat(
+      summary, "新規追加",
+      "+" + added.length,
+      "最新一覧に追加された地震",
+      "#4ade80", 4
+    );
+
+    stat(
+      summary, "観測対象外",
+      "-" + removed.length,
+      "最新一覧から外れた地震",
+      "#f87171", 4
+    );
+
+    stat(
+      summary, "情報更新",
+      updated.length + " 件",
+      "観測値が変更された地震",
+      "#38bdf8", 4
+    );
+
+    function createSection(title, color, records, isUpdate) {
+      const section = document.createElement("section");
+      section.className = "change-section";
+
+      const heading = document.createElement("h3");
+      heading.className = "h5";
+      heading.style.color = color;
+      heading.textContent = title + " (" + records.length + "件)";
+
+      section.appendChild(heading);
+
+      if (!records.length) {
+        const empty = document.createElement("p");
+        empty.className = "text-secondary mb-0";
+        empty.textContent = "該当する変化はありません";
+        section.appendChild(empty);
+      }
+
+      for (const item of records) {
+        const q = isUpdate ? item.quake : item;
+
+        const row = document.createElement("div");
+        row.className = "change-event";
+
+        const link = document.createElement("a");
+        link.href =
+          "https://earthquake.usgs.gov/earthquakes/eventpage/" +
+          encodeURIComponent(q.id);
+
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        link.textContent =
+          "M" + q.properties.mag + " — " + q.properties.place;
+
+        const meta = document.createElement("div");
+        meta.className = "text-secondary small mt-1";
+
+        meta.textContent =
+          q.id + " | 深さ " +
+          q.geometry.coordinates[2].toFixed(1) + " km";
+
+        row.append(link, meta);
+
+        if (isUpdate) {
+          for (const change of item.changes) {
+            const detail = document.createElement("div");
+            detail.className = "change-value";
+
+            const before = change.name === "発生時刻"
+              ? new Date(change.before).toLocaleString("ja-JP")
+              : change.before;
+
+            const after = change.name === "発生時刻"
+              ? new Date(change.after).toLocaleString("ja-JP")
+              : change.after;
+
+            detail.textContent =
+              change.name + ": " + before + " → " + after;
+
+            row.appendChild(detail);
+          }
+        }
+
+        section.appendChild(row);
+      }
+
+      results.appendChild(section);
+    }
+
+    createSection("新規追加", "#4ade80", added, false);
+    createSection("観測対象外", "#f87171", removed, false);
+    createSection("情報更新", "#38bdf8", updated, true);
+
+  } catch (error) {
+    console.error(error);
+
+    status.className = "text-warning small mb-3";
+    status.textContent = "保存済みデータとの比較に失敗しました";
+  }
+}
 

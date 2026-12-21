@@ -110,6 +110,14 @@
       </button>
     </li>
 
+    
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="tab"
+        data-bs-target="#change-panel" type="button">
+        差分比較
+      </button>
+    </li>
+
     <li class="nav-item">
       <button class="nav-link" data-bs-toggle="tab"
         data-bs-target="#globe-panel" type="button">
@@ -241,6 +249,42 @@
 
     
     
+    
+    <section class="tab-pane fade" id="change-panel">
+      <div class="card observation-profile p-3 p-md-4">
+        <h2 class="h4">観測データ差分分析</h2>
+        <p class="profile-caption">OBSERVATION CHANGE MONITOR</p>
+
+        <p class="text-secondary">
+          保存時点と最新取得時点の観測データを
+          地震IDによって比較します。
+        </p>
+
+        <div id="change-status" class="small mb-3">
+          データ比較準備中...
+        </div>
+
+        <div id="change-dates" class="row g-3 mb-4"></div>
+        <div id="change-summary" class="row g-3 mb-4"></div>
+
+        <div id="change-results"></div>
+
+        <div class="energy-note mt-4">
+          <strong>比較結果について</strong>
+          <p class="text-secondary small mt-2 mb-0">
+            観測対象は過去30日間のM4.5以上の地震です。
+            一覧から外れた地震は、観測期間の経過や
+            マグニチュードの修正などが原因と考えられます。
+            新規追加は必ずしも新しく発生した地震を意味しません。
+          </p>
+        </div>
+
+        <p class="text-secondary small mt-3 mb-0">
+          SOURCE: U.S. Geological Survey (USGS)
+        </p>
+      </div>
+    </section>
+
     <section class="tab-pane fade" id="energy-panel">
       <div class="card observation-profile p-3 p-md-4">
         <h2 class="h4">地震エネルギー分析</h2>
