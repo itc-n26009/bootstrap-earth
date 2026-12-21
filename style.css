@@ -249,3 +249,50 @@ header h1 {
     width: 100%;
   }
 }
+
+/* 震源観測詳細モーダル */
+
+.quake-detail {
+  background: linear-gradient(145deg, #142538, #0b1422);
+  border: 1px solid #32617a;
+  border-radius: 14px;
+  color: #e2e8f0;
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.12);
+}
+
+.quake-detail .modal-header,
+.quake-detail .modal-footer {
+  border-color: #28445a;
+}
+
+.detail-caption {
+  color: #67e8f9;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.detail-mag {
+  color: #fbbf24;
+  font-size: 52px;
+  font-weight: 700;
+  margin: 8px 0;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.detail-grid dt {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.detail-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #e2e8f0;
+}
+

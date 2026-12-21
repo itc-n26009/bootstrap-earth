@@ -80,6 +80,78 @@ function initializeGlobe() {
   );
 
   scene.add(stars);
+
+  const detailModal = document.createElement("div");
+  detailModal.className = "modal fade";
+  detailModal.tabIndex = -1;
+  detailModal.setAttribute("aria-label", "震源観測詳細");
+
+  detailModal.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content quake-detail">
+        <div class="modal-header">
+          <h5 class="modal-title">震源観測詳細</h5>
+          <button type="button" class="btn-close"
+            data-bs-dismiss="modal" aria-label="閉じる"></button>
+        </div>
+        <div class="modal-body">
+          <div class="detail-caption">EARTHQUAKE INFORMATION</div>
+          <div id="detail-mag" class="detail-mag"></div>
+          <h5 id="detail-place"></h5>
+          <hr>
+          <dl class="detail-grid">
+            <dt>震源深度</dt><dd id="detail-depth"></dd>
+            <dt>地震分類</dt><dd id="detail-category"></dd>
+            <dt>発生日時</dt><dd id="detail-time"></dd>
+            <dt>緯度</dt><dd id="detail-lat"></dd>
+            <dt>経度</dt><dd id="detail-lon"></dd>
+            <dt>地震ID</dt><dd id="detail-id"></dd>
+          </dl>
+          <div class="detail-caption">SOURCE: USGS</div>
+        </div>
+        <div class="modal-footer">
+          <a id="detail-link"
+            class="btn btn-outline-info"
+            target="_blank" rel="noopener noreferrer">
+            USGS公式観測情報
+          </a>
+          <button class="btn btn-secondary"
+            data-bs-dismiss="modal">閉じる</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(detailModal);
+
+  function showQuakeDetail(q) {
+    const [lon, lat, depth] = q.geometry.coordinates;
+    const prop = q.properties;
+
+    const set = (id, value) => {
+      detailModal.querySelector("#detail-" + id).textContent = value;
+    };
+
+    set("mag", "M " + Number(prop.mag).toFixed(1));
+    set("place", prop.place || "観測地点不明");
+    set("depth", depth.toFixed(1) + " km");
+    set("category",
+      depth < 70 ? "浅発地震" :
+      depth < 300 ? "中深発地震" : "深発地震"
+    );
+    set("time", new Date(prop.time).toLocaleString("ja-JP"));
+    set("lat", lat.toFixed(4) + "°");
+    set("lon", lon.toFixed(4) + "°");
+    set("id", q.id);
+
+    detailModal.querySelector("#detail-link").href =
+      "https://earthquake.usgs.gov/earthquakes/eventpage/" +
+      encodeURIComponent(q.id);
+
+    bootstrap.Modal.getOrCreateInstance(detailModal).show();
+  }
+
+
   camera.far = Math.max(camera.far, 100);
   camera.updateProjectionMatrix();
 
@@ -620,6 +692,52 @@ earth.add(atmosphere);
   
     updateDashboard();
   }
+
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerStart = null;
+
+  renderer.domElement.addEventListener("pointerdown", event => {
+    pointerStart = [event.clientX, event.clientY];
+  });
+
+  renderer.domElement.addEventListener("pointerup", event => {
+    if (!pointerStart) return;
+
+    const movement = Math.hypot(
+      event.clientX - pointerStart[0],
+      event.clientY - pointerStart[1]
+    );
+
+    pointerStart = null;
+
+    if (movement > 5) return;
+
+    const rect = renderer.domElement.getBoundingClientRect();
+
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+
+    const hits = raycaster.intersectObjects(
+      quakeGroup.children, false
+    );
+
+    if (!hits.length) return;
+
+    if (surfaceMode) {
+      const earthHits = raycaster.intersectObject(sphere, false);
+
+      if (earthHits.length &&
+          hits[0].distance > earthHits[0].distance) return;
+    }
+
+    const q = hits[0].object.userData.quake;
+
+    if (q) showQuakeDetail(q);
+  });
 
   depthButton.addEventListener("click", () => {
     exaggerated = !exaggerated;
